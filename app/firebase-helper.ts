@@ -4,20 +4,24 @@ import {Pipe, PipeTransform, ChangeDetectorRef, ChangeDetectionStrategy} from 'a
 
 export class FirebaseHelper {
 	public url: string;
-	private root: Firebase;
+	private root: any;
 	private cache: Object = {};
 	private snaps: Object = {};
 
 	constructor(url: string) {
-		if (url) this.root = new Firebase(url);
+		if (url) this.root = firebase.database().ref('treasure-league');
 	}
 	ref(...paths: string[]) {
 		let path = paths.join('/');
+		if (path === '.info/connected') return firebase.database().ref(path);
 		if (!this.cache[path]) {
-			this.cache[path] = this.root ? (path ? this.root.child(path) : this.root) : new Firebase(path);
+			this.cache[path] = this.root ? (path ? this.root.child(path) : this.root) : firebase.database().ref(path);
 		}
 		return this.cache[path];
 	}
+
+	auth() { return firebase.auth(); }
+	provider() { return new firebase.auth.FacebookAuthProvider(); }
 
 	clean(obj: Object) {
 		let out = {};
@@ -53,8 +57,8 @@ export class FirebaseHelper {
 export class FirebaseValuePipe implements PipeTransform {
 	private lastValue: any;
 
-	private nearRef: Firebase;
-	private farRef: Firebase;
+	private nearRef: any;
+	private farRef: any;
 
 	constructor(private changeDetectorRef: ChangeDetectorRef) {}
 
@@ -66,7 +70,7 @@ export class FirebaseValuePipe implements PipeTransform {
 
 	onNearChildAdded(nearSnap) {
 		let child = nearSnap.val();
-		if (child instanceof Object) child.$id = nearSnap.key();
+		if (child instanceof Object) child.$id = nearSnap.key;
 
 		this.lastValue = this.lastValue || [];
 		this.lastValue.push(child);
@@ -74,7 +78,7 @@ export class FirebaseValuePipe implements PipeTransform {
 		this.changeDetectorRef.markForCheck();
 	}
 	onNearChildChanged(nearSnap) {
-		let key = nearSnap.key(),
+		let key = nearSnap.key,
 			index = this.indexOf(key),
 			child = nearSnap.val();
 		if (child instanceof Object) child.$id = key;
@@ -84,7 +88,7 @@ export class FirebaseValuePipe implements PipeTransform {
 		this.changeDetectorRef.markForCheck();
 	}
 	onNearChildRemoved(nearSnap) {
-		let key = nearSnap.key(),
+		let key = nearSnap.key,
 			index = this.indexOf(key);
 
 		this.lastValue.splice(index, 1);
@@ -93,7 +97,7 @@ export class FirebaseValuePipe implements PipeTransform {
 	}
 
 	onFarValue(farSnap) {
-		let key   = farSnap.key(),
+		let key   = farSnap.key,
 			index = this.indexOf(key),
 			child = farSnap.val() || {};
 		if (child instanceof Object) child.$id = key;
@@ -112,12 +116,12 @@ export class FirebaseValuePipe implements PipeTransform {
 	}
 	onNearFarChildAdded(nearSnap) {
 		// hook
-		let key = nearSnap.key();
+		let key = nearSnap.key;
 		this.farRef.child(key).on('value', this.onFarValue, this);
 	}
 	onNearFarChildRemoved(nearSnap) {
 		// clean up hooks
-		let key = nearSnap.key();
+		let key = nearSnap.key;
 		this.farRef.child(key).off('value', this.onFarValue, this);
 
 		// remove locally
@@ -133,7 +137,7 @@ export class FirebaseValuePipe implements PipeTransform {
 		return this.lastValue.indexOf(child);
 	}
 
-	transform(nearRef: Firebase, [farRef: Firebase]) {
+	transform(nearRef: any, [farRef: any]) {
 		if (!nearRef) return nearRef;
 		if (!farRef) {
 			// value of reference
@@ -213,11 +217,11 @@ export class FirebaseValuePipe implements PipeTransform {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FirebaseChildPipe implements PipeTransform {
-	private nearRef: Firebase;
-	private child: Firebase;
+	private nearRef: any;
+	private child: any;
 	private path: string;
 
-	transform(nearRef: Firebase, args: any[]) {
+	transform(nearRef: any, args: any[]) {
 		if (this.nearRef !== nearRef) {
 			this.nearRef = nearRef;
 		}
@@ -237,7 +241,7 @@ export class FirebaseChildPipe implements PipeTransform {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FirebaseLoadedPipe implements PipeTransform {
-	transform(nearRef: Firebase) {
+	transform(nearRef: any) {
 		return nearRef.once('value');
 	}
 }

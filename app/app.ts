@@ -115,7 +115,7 @@ class SortPipe implements PipeTransform {
 	],
 })
 class ReactionsComponent {
-	@Input() reactionsRef: Firebase;
+	@Input() reactionsRef: any;
 	@Input() users: Array;
 	@Input() me: Object;
 
@@ -163,7 +163,7 @@ class ReactionsComponent {
 	}
 	toggle(reactionId) {
 		return this.reactionsRef.child(reactionId).child(this.me.uid).once('value').then(snap => {
-			return snap.ref().set(snap.val() ? null : new Date().toISOString());
+			return snap.ref.set(snap.val() ? null : new Date().toISOString());
 		});
 	}
 }
@@ -212,7 +212,7 @@ class MessagesComponent {
 	@Input() messages: Array;
 	@Input() users: Array;
 	@Input() me: Object;
-	@Input() reactionsRef: Firebase;
+	@Input() reactionsRef: any;
 
 	@Output() updated: EventEmitter = new EventEmitter();
 	@Output() deleted: EventEmitter = new EventEmitter();
@@ -229,7 +229,7 @@ class MessagesComponent {
 }
 
 @Component({
-	selector '[messagesRef]',
+	selector: '[messagesRef]',
 	template: `
 <div [messages]="messagesRef | value:true" [users]="users" [me]="me" [reactionsRef]="reactionsRef" (updated)="update($event.message)" (deleted)="delete($event.message, $event.event.shiftKey)">
 </div>
@@ -254,10 +254,10 @@ class MessagesComponent {
 	],
 })
 class MessengerComponent {
-	@Input() messagesRef: Firebase;
+	@Input() messagesRef: any;
 	@Input() users: Object;
 	@Input() me: Object;
-	@Input() reactionsRef: Firebase;
+	@Input() reactionsRef: any;
 
 	@Output() created: EventEmitter = new EventEmitter();
 	@Output() updated: EventEmitter = new EventEmitter();
@@ -505,7 +505,7 @@ export class HuntComponent {
 	unsee(...paths: string[]) {
 		this.data('users').once('value').then(usersSnap => {
 			usersSnap.forEach(userSnap => {
-				var userId = userSnap.key();
+				var userId = userSnap.key;
 				if (userId !== this.me.uid) {
 					this.firebase.ref('users:unseen', userId, 'hunts', this.huntId, ...paths).set(true);
 				}
@@ -551,7 +551,7 @@ export class HuntComponent {
 				});
 			})
 			.then(clueRef => {
-				return this.unsee('clues', clueRef.key(), 'information');
+				return this.unsee('clues', clueRef.key, 'information');
 			});
 	}
 	updateClue(clue) {
@@ -602,14 +602,14 @@ export class HuntComponent {
 			// open dialog
 			FB.ui({
 				method: 'send',
-				link: 'http://mismith.github.io/treasure-league-clue-explorer/?inviteId=' + snap.key(),
+				link: window.location.origin + window.location.pathname + '?inviteId=' + snap.key,
 			}, res => {
 				if (!res) {
 					// remove the invite if the user cancels
-					this.firebase.ref('invites', snap.key()).remove();
+					this.firebase.ref('invites', snap.key).remove();
 				} else {
 					// if successful, link this invite to the current user
-					this.firebase.ref('users:data', this.me.uid, 'invites', snap.key()).set(true);
+					this.firebase.ref('users:data', this.me.uid, 'invites', snap.key).set(true);
 				}
 			});
 		});
@@ -657,7 +657,7 @@ export class HuntComponent {
 		</div>
 	</div>
 	<footer>
-		<button *ngIf="me" (click)="firebase.ref().unauth()" class="btn">
+		<button *ngIf="me" (click)="firebase.auth().signOut()" class="btn">
 			<figure [avatar]="me"></figure>
 			<span>Logout</span>
 		</button>
@@ -694,15 +694,16 @@ export class App {
 	private isOverview = false;
 	private me: Object;
 	private huntId: string;
-	private firebase: Firebase = new FirebaseHelper('https://treasure-league.firebaseio.com');
+	private firebase: any = new FirebaseHelper('treasure-league');
 
 	constructor() {
 		// authed
-		this.firebase.ref().onAuth(authData => {
+		this.firebase.auth().onAuthStateChanged(authData => {
 			if (authData) {
+				const facebook = authData.providerData.find(provider => provider.providerId === 'facebook.com');
 				this.me = {
-					name: authData.facebook.displayName,
-					facebookId: authData.facebook.id,
+					name: authData.displayName,
+					facebookId: facebook ? facebook.uid : '',
 					uid: authData.uid,
 				};
 
@@ -726,7 +727,7 @@ export class App {
 						this.huntId = userData.huntId;
 					} else {
 						// auto-set huntId to user's latest hunt
-						this.firebase.ref('users:data', this.me.uid, 'hunts').limitToLast(1).once('child_added').then(snap => this.huntId = snap.key());
+						this.firebase.ref('users:data', this.me.uid, 'hunts').limitToLast(1).once('child_added').then(snap => this.huntId = snap.key);
 					}
 				});
 
@@ -734,7 +735,7 @@ export class App {
 				var inviteId = new URLSearchParams(location.search.substr(1)).get('inviteId');
 				if (inviteId) {
 					this.firebase.ref('invites', inviteId).once('value').then(snap => {
-						// snap.ref().child('accepted').push({
+						// snap.ref.child('accepted').push({
 						// 	creator: this.me.uid,
 						// 	created: new Date().toISOString(),
 						// });
@@ -759,15 +760,11 @@ export class App {
 	}
 
 	login() {
-		// fallback ofr browser which don't support popups
-		this.firebase.ref().authWithOAuthPopup('facebook').catch(err => {
-			if (err.code === 'TRANSPORT_UNAVAILABLE') {
-				this.firebase.ref().authWithOAuthRedirect('facebook', err => {
-					if (err) console.error(err);
-				});
-			} else {
-				console.error(err);
+		this.firebase.auth().signInWithPopup(this.firebase.provider()).catch(err => {
+			if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+				return this.firebase.auth().signInWithRedirect(this.firebase.provider());
 			}
+			console.error(err);
 		});
 	}
 
@@ -775,7 +772,7 @@ export class App {
 	createHunt() {
 		if (!this.newHuntName) return;
 
-		let huntId = this.firebase.ref('hunts').push().key(),
+		let huntId = this.firebase.ref('hunts').push().key,
 			hunt = {
 				name: this.newHuntName,
 				created: new Date().toISOString(),
