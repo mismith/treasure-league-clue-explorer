@@ -4,6 +4,7 @@
   "description": "Visually organize, link, and solve clues for Treasure League",
   "main": "index.html",
   "scripts": {
+    "build": "node build.cjs",
     "test": "echo \"Error: no test specified\" && exit 1",
     "watch:css": "postcss --use postcss-cssnext --output style.css style.pcss --watch",
     "serve": "browser-sync start --server --files '**/*.css,**/*.js,**/*.ts,**/*.html' --no-ghost-mode --no-notify --no-ui",
