@@ -702,14 +702,16 @@ export class App {
 			if (authData) {
 				const facebook = authData.providerData.find(provider => provider.providerId === 'facebook.com');
 				this.me = {
-					name: authData.displayName,
+					name: authData.displayName || (facebook && facebook.displayName),
 					facebookId: facebook ? facebook.uid : '',
 					uid: authData.uid,
 				};
 
 				// update user data
 				let meRef = this.firebase.ref('users', this.me.uid);
-				meRef.set(this.me);
+				const profile = Object.assign({}, this.me);
+				if (!profile.name) delete profile.name;
+				meRef.update(profile);
 
 				// online presence
 				this.firebase.ref('.info/connected').on('value', snap => {
