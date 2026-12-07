@@ -8,3 +8,8 @@
 - Facebook uses the original provider app and imported UIDs. Real Facebook login and reversible editing must pass before replacing the original Pages site.
 - FirebaseFileUploader v0.4.2 is vendored from commit 19b3e455e8f6c8675b79c125d196c1818da39080 because RawGit no longer serves it; only reference detection is adapted to SDK 8.
 - Keep data exports, authentication secrets, and private backups out of Git.
+
+## Retirement completed
+
+- Owner Facebook login, existing hunts/clues and comment create/edit/delete passed; the original `firebase-treasure-league` project is retired.
+- Earlier pre-retirement gates above have been completed. Deploy only the consolidated site in `firebase-mismith`. Public Facebook App Review remains deferred; owner/admin use is verified.
