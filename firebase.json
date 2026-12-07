@@ -1,1 +1,26 @@
-{"hosting":{"site":"mismith-treasure-league","public":"public","ignore":["**/.*"],"rewrites":[{"source":"**","destination":"/index.html"}]}}
+{
+  "hosting": {
+    "site": "mismith-treasure-league",
+    "public": "public",
+    "ignore": [
+      "**/.*"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          }
+        ]
+      }
+    ]
+  }
+}
